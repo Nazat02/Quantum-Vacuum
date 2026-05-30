@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quantum Vacuum — Interactive Physics Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #03050e;
+  --surface: #070b18;
+  --border:  #141c38;
+  --accent:  #4fc3f7;
+  --gold:    #ffd54f;
+  --green:   #a5d6a7;
+  --text:    #cdd9f0;
+  --muted:   #3a4a6a;
+  --bright:  #e8f4fd;
+  --glow:    rgba(79,195,247,0.18);
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  overflow-x: hidden;
+  cursor: default;
+}
+
+/* ─── NOISE OVERLAY ─── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  opacity: 0.025;
+  pointer-events: none;
+  z-index: 1000;
+}
+
+/* ─── CANVAS BG ─── */
+#bg-canvas {
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ─── NAV ─── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  height: 52px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 32px;
+  background: rgba(3,5,14,0.85);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(79,195,247,0.08);
+}
+
+.nav-logo {
+  font-family: 'Crimson Pro', serif;
+  font-size: 17px; font-weight: 300;
+  color: var(--bright);
+  letter-spacing: 0.04em;
+  display: flex; align-items: center; gap: 11px;
+  text-decoration: none;
+}
+
+.nav-logo .logo-mark {
+  width: 28px; height: 28px;
+  flex-shrink: 0;
+}
+
+/* spin the outer ring slowly */
+.nav-logo .logo-ring {
+  animation: spin 18s linear infinite;
+  transform-origin: 14px 14px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* pulse the core */
+.nav-logo .logo-core {
+  animation: corePulse 2.4s ease-in-out infinite;
+  transform-origin: 14px 14px;
+}
+
+@keyframes corePulse {
+  0%, 100% { opacity: 1; r: 3; }
+  50%       { opacity: 0.5; r: 2.2; }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.7); }
+}
+
+/* ─── HERO LOGO ─── */
+.hero-logo-wrap {
+  margin-bottom: 32px;
+  animation: fadeUp 1s ease both;
+  display: flex; justify-content: center;
+}
+
+.hero-logo-svg { width: 90px; height: 90px; }
+
+.orbit-1 { animation: orbit1 5s linear infinite; transform-origin: 44px 44px; }
+.orbit-2 { animation: orbit2 8s linear infinite; transform-origin: 44px 44px; }
+.orbit-3 { animation: orbit3 12s linear infinite; transform-origin: 44px 44px; }
+@keyframes orbit1 { to { transform: rotate(360deg); } }
+@keyframes orbit2 { to { transform: rotate(-360deg); } }
+@keyframes orbit3 { to { transform: rotate(360deg); } }
+
+.hero-nucleus {
+  animation: nucleusPulse 3s ease-in-out infinite;
+  transform-origin: 44px 44px;
+}
+@keyframes nucleusPulse {
+  0%, 100% { transform: scale(1);    opacity: 1; }
+  50%       { transform: scale(0.96); opacity: 0.85; }
+}
+.hero-glow-ring {
+  animation: glowRing 3s ease-in-out infinite;
+  transform-origin: 44px 44px;
+}
+@keyframes glowRing {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50%       { opacity: 1;   transform: scale(1.04); }
+}
+
+.orbit-1 { animation: orbit1 5s  linear infinite; transform-origin: 44px 44px; }
+.orbit-2 { animation: orbit2 8s  linear infinite; transform-origin: 44px 44px; }
+.orbit-3 { animation: orbit3 12s linear infinite; transform-origin: 44px 44px; }
+
+.hero-logo-svg { animation: logoBreath 3s ease-in-out infinite; }
+@keyframes logoBreath {
+  0%, 100% { opacity: 0.88; }
+  50%       { opacity: 1; }
+}
+
+.logo-mark { animation: navBreath 3s ease-in-out infinite; }
+@keyframes navBreath {
+  0%, 100% { opacity: 0.8; }
+  50%       { opacity: 1; }
+}
+
+.nav-links {
+  display: flex; gap: 28px; list-style: none;
+}
+
+.nav-links a {
+  font-size: 7.5px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none;
+  transition: color 0.2s;
+}
+
+.nav-links a:hover { color: var(--accent); }
+
+.nav-cta {
+  font-size: 7.5px; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--bg);
+  background: var(--accent);
+  border: none; cursor: pointer;
+  padding: 7px 18px; border-radius: 2px;
+  font-family: 'JetBrains Mono', monospace;
+  transition: opacity 0.2s, box-shadow 0.2s;
+}
+
+.nav-cta:hover {
+  opacity: 0.88;
+  box-shadow: 0 0 20px rgba(79,195,247,0.4);
+}
+
+/* ─── HERO ─── */
+#hero {
+  position: relative; z-index: 10;
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  text-align: center;
+  padding: 120px 24px 80px;
+}
+
+.hero-eyebrow {
+  font-size: 7.5px; letter-spacing: 0.28em; text-transform: uppercase;
+  color: var(--accent); opacity: 0.7;
+  margin-bottom: 22px;
+  animation: fadeUp 1s ease both;
+}
+
+.hero-title {
+  font-family: 'Crimson Pro', serif;
+  font-size: clamp(52px, 8vw, 96px);
+  font-weight: 300;
+  line-height: 1.0;
+  color: var(--bright);
+  margin-bottom: 6px;
+  animation: fadeUp 1s 0.1s ease both;
+}
+
+.hero-title em {
+  font-style: italic;
+  color: var(--accent);
+}
+
+.hero-sub-title {
+  font-family: 'Crimson Pro', serif;
+  font-size: clamp(18px, 2.5vw, 26px);
+  font-weight: 300; font-style: italic;
+  color: var(--muted);
+  margin-bottom: 36px;
+  animation: fadeUp 1s 0.2s ease both;
+}
+
+.hero-eq {
+  font-family: 'Crimson Pro', serif;
+  font-size: clamp(13px, 1.8vw, 17px);
+  font-style: italic;
+  color: rgba(205,217,240,0.45);
+  margin-bottom: 52px;
+  letter-spacing: 0.05em;
+  animation: fadeUp 1s 0.3s ease both;
+}
+
+.hero-eq span { color: var(--gold); }
+
+.hero-actions {
+  display: flex; gap: 14px; flex-wrap: wrap; justify-content: center;
+  animation: fadeUp 1s 0.45s ease both;
+}
+
+.btn-primary {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--bg);
+  background: var(--accent);
+  border: none; cursor: pointer;
+  padding: 14px 36px; border-radius: 2px;
+  transition: box-shadow 0.25s, transform 0.15s;
+  text-decoration: none; display: inline-block;
+}
+
+.btn-primary:hover {
+  box-shadow: 0 0 30px rgba(79,195,247,0.5), 0 0 60px rgba(79,195,247,0.2);
+  transform: translateY(-1px);
+}
+
+.btn-ghost {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border); cursor: pointer;
+  padding: 14px 36px; border-radius: 2px;
+  transition: border-color 0.2s, color 0.2s;
+  text-decoration: none; display: inline-block;
+}
+
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+/* scroll hint */
+.scroll-hint {
+  position: absolute; bottom: 36px; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  color: var(--muted); font-size: 7px; letter-spacing: 0.16em; text-transform: uppercase;
+  animation: fadeUp 1s 1s ease both;
+}
+
+.scroll-arrow {
+  width: 1px; height: 40px;
+  background: linear-gradient(to bottom, transparent, var(--accent));
+  animation: dropDown 1.8s ease-in-out infinite;
+}
+
+@keyframes dropDown {
+  0% { opacity: 0; transform: scaleY(0); transform-origin: top; }
+  50% { opacity: 1; transform: scaleY(1); }
+  100% { opacity: 0; transform: scaleY(1) translateY(20px); }
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── STATS BAR ─── */
+.stats-bar {
+  position: relative; z-index: 10;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  display: flex; flex-wrap: wrap;
+  justify-content: center;
+}
+
+.stat-item {
+  padding: 22px 40px;
+  text-align: center;
+  border-right: 1px solid var(--border);
+  flex: 1; min-width: 160px;
+}
+
+.stat-item:last-child { border-right: none; }
+
+.stat-val {
+  font-family: 'Crimson Pro', serif;
+  font-size: 32px; font-weight: 300;
+  color: var(--accent);
+  display: block; margin-bottom: 4px;
+}
+
+.stat-lbl {
+  font-size: 7px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ─── SECTION WRAPPER ─── */
+section {
+  position: relative; z-index: 10;
+  padding: 100px 24px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.section-tag {
+  font-size: 7px; letter-spacing: 0.26em; text-transform: uppercase;
+  color: var(--accent); opacity: 0.65;
+  margin-bottom: 14px; display: block;
+}
+
+.section-title {
+  font-family: 'Crimson Pro', serif;
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight: 300;
+  color: var(--bright);
+  line-height: 1.2;
+  margin-bottom: 16px;
+}
+
+.section-body {
+  font-size: 11.5px; line-height: 1.9;
+  color: rgba(205,217,240,0.6);
+  max-width: 560px;
+}
+
+/* ─── VIEWS GRID ─── */
+.views-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  margin-top: 56px;
+}
+
+.view-card {
+  background: var(--surface);
+  padding: 28px 26px 32px;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.25s;
+}
+
+.view-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--card-color, var(--accent));
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.view-card:hover { background: rgba(7,11,24,0.6); }
+.view-card:hover::before { opacity: 1; }
+a.view-card { cursor: pointer; }
+
+.view-num {
+  font-size: 7px; letter-spacing: 0.2em;
+  color: var(--muted);
+  margin-bottom: 20px; display: block;
+}
+
+.view-icon {
+  width: 44px; height: 44px;
+  margin-bottom: 20px;
+  position: relative;
+}
+
+.view-icon canvas {
+  width: 44px; height: 44px;
+  display: block;
+}
+
+.view-title {
+  font-family: 'Crimson Pro', serif;
+  font-size: 19px; font-weight: 300; font-style: italic;
+  color: var(--bright);
+  margin-bottom: 10px;
+}
+
+.view-eq {
+  font-family: 'Crimson Pro', serif;
+  font-size: 11px; font-style: italic;
+  color: var(--card-color, var(--accent));
+  opacity: 0.75;
+  margin-bottom: 12px;
+}
+
+.view-desc {
+  font-size: 9px; line-height: 1.8;
+  color: var(--muted);
+}
+
+/* ─── FEATURES ─── */
+.features-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  margin-top: 64px;
+  align-items: start;
+}
+
+@media (max-width: 700px) { .features-layout { grid-template-columns: 1fr; gap: 40px; } }
+
+.feature-list { display: flex; flex-direction: column; gap: 0; }
+
+.feature-item {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--border);
+  display: flex; gap: 18px; align-items: flex-start;
+  transition: padding-left 0.2s;
+}
+
+.feature-item:hover { padding-left: 6px; }
+.feature-item:first-child { border-top: 1px solid var(--border); }
+
+.feature-dot {
+  width: 4px; height: 4px;
+  background: var(--accent);
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 5px;
+  box-shadow: 0 0 8px var(--accent);
+}
+
+.feature-name {
+  font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--text); margin-bottom: 4px; display: block;
+}
+
+.feature-desc {
+  font-size: 9px; line-height: 1.75;
+  color: var(--muted);
+}
+
+/* side panel — equation display */
+.eq-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 28px;
+  border-radius: 2px;
+  position: sticky; top: 80px;
+}
+
+.eq-panel-title {
+  font-size: 7px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 20px; display: block;
+}
+
+.eq-block {
+  margin-bottom: 20px; padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.eq-block:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+
+.eq-name {
+  font-size: 7.5px; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 7px; display: block;
+}
+
+.eq-math {
+  font-family: 'Crimson Pro', serif;
+  font-size: 14px; font-weight: 300; font-style: italic;
+  color: var(--bright);
+  line-height: 1.5;
+}
+
+.eq-math .gold { color: var(--gold); font-style: normal; font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+.eq-math .green { color: var(--green); }
+
+/* ─── QUOTE / CALLOUT ─── */
+.callout {
+  position: relative; z-index: 10;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 72px 24px;
+  text-align: center;
+}
+
+.callout-quote {
+  font-family: 'Crimson Pro', serif;
+  font-size: clamp(20px, 3.5vw, 34px);
+  font-weight: 300; font-style: italic;
+  color: var(--bright);
+  max-width: 780px; margin: 0 auto 18px;
+  line-height: 1.45;
+}
+
+.callout-attr {
+  font-size: 8px; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ─── CTA FINAL ─── */
+#cta {
+  position: relative; z-index: 10;
+  min-height: 50vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  text-align: center;
+  padding: 100px 24px;
+}
+
+.cta-label {
+  font-size: 7.5px; letter-spacing: 0.28em; text-transform: uppercase;
+  color: var(--accent); opacity: 0.6; margin-bottom: 20px;
+}
+
+.cta-title {
+  font-family: 'Crimson Pro', serif;
+  font-size: clamp(34px, 5vw, 60px);
+  font-weight: 300;
+  color: var(--bright);
+  margin-bottom: 14px;
+  line-height: 1.1;
+}
+
+.cta-sub {
+  font-size: 10px; line-height: 1.85;
+  color: var(--muted);
+  max-width: 420px; margin: 0 auto 44px;
+}
+
+/* ─── FOOTER ─── */
+footer {
+  position: relative; z-index: 10;
+  border-top: 1px solid var(--border);
+  padding: 28px 32px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px;
+}
+
+.footer-logo {
+  font-family: 'Crimson Pro', serif;
+  font-size: 13px; font-weight: 300;
+  color: rgba(232,244,253,0.4);
+}
+
+.footer-note {
+  font-size: 7.5px; letter-spacing: 0.12em;
+  color: var(--muted);
+}
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 600px) {
+  nav .nav-links { display: none; }
+  .stat-item { min-width: 50%; }
+  .features-layout { grid-template-columns: 1fr; }
+}
+
+/* ─── REVEAL ANIMATION ─── */
+.reveal {
+  opacity: 0; transform: translateY(24px);
+  transition: opacity 0.8s ease, transform 0.8s ease;
+}
+
+.reveal.visible {
+  opacity: 1; transform: translateY(0);
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <!-- Compact nav logomark -->
+    <svg class="logo-mark" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <ellipse class="logo-ring" cx="14" cy="14" rx="11.5" ry="5" stroke="#4fc3f7" stroke-width="0.8" stroke-dasharray="3 2" opacity="0.65" transform="rotate(-30,14,14)"/>
+      <ellipse cx="14" cy="14" rx="11.5" ry="5" stroke="#4fc3f7" stroke-width="0.55" stroke-dasharray="2 3" opacity="0.35" transform="rotate(60,14,14)"/>
+      <!-- nucleus halos — sharp rings -->
+      <circle cx="14" cy="14" r="5.5" fill="#4fc3f7" opacity="0.05"/>
+      <circle cx="14" cy="14" r="3.8" fill="#4fc3f7" opacity="0.1"/>
+      <circle class="logo-core" cx="14" cy="14" r="2.6" fill="#4fc3f7" opacity="0.9"/>
+      <circle cx="14" cy="14" r="1.1" fill="#e8f4fd"/>
+      <!-- electron -->
+      <circle cx="24.6" cy="10.5" r="1.2" fill="#4fc3f7"/>
+      <circle cx="24.6" cy="10.5" r="2.2" fill="#4fc3f7" opacity="0.12"/>
+    </svg>
+    Quantum Vacuum
+  </a>
+  <ul class="nav-links">
+    <li><a href="#views">Visualizations</a></li>
+    <li><a href="#physics">Physics</a></li>
+    <li><a href="#features">Features</a></li>
+  </ul>
+  <a href="simulation.html" class="nav-cta">Launch Simulator →</a>
+</nav>
+
+<!-- HERO -->
+<div id="hero">
+  <!-- Deep static hero logomark -->
+  <div class="hero-logo-wrap">
+    <svg class="hero-logo-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:120px;height:120px;">
+      <defs>
+        <radialGradient id="bg0" cx="50%" cy="50%" r="50%">
+          <stop offset="0%"   stop-color="#4fc3f7" stop-opacity="0.08"/>
+          <stop offset="100%" stop-color="#4fc3f7" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="core0" cx="50%" cy="50%" r="50%">
+          <stop offset="0%"   stop-color="#ffffff"  stop-opacity="1"/>
+          <stop offset="40%"  stop-color="#4fc3f7"  stop-opacity="1"/>
+          <stop offset="100%" stop-color="#0a1628"  stop-opacity="1"/>
+        </radialGradient>
+      </defs>
+
+      <!-- Outermost ambient fill -->
+      <circle cx="60" cy="60" r="58" fill="url(#bg0)"/>
+
+      <!-- ── Outer ring structure ── -->
+      <circle cx="60" cy="60" r="56" stroke="#4fc3f7" stroke-width="0.3" opacity="0.12"/>
+      <circle cx="60" cy="60" r="52" stroke="#4fc3f7" stroke-width="0.4" stroke-dasharray="1 4" opacity="0.1"/>
+
+      <!-- ── 3 tilted orbital ellipses ── -->
+      <!-- Orbit A -->
+      <ellipse cx="60" cy="60" rx="50" ry="17" stroke="#4fc3f7" stroke-width="0.6" opacity="0.45" transform="rotate(-40,60,60)"/>
+      <!-- Orbit B -->
+      <ellipse cx="60" cy="60" rx="50" ry="17" stroke="#4fc3f7" stroke-width="0.6" opacity="0.3"  transform="rotate(20,60,60)"/>
+      <!-- Orbit C -->
+      <ellipse cx="60" cy="60" rx="50" ry="17" stroke="#4fc3f7" stroke-width="0.5" opacity="0.2"  transform="rotate(80,60,60)"/>
+
+      <!-- ── Electron dots on each orbit ── -->
+      <!-- A electrons -->
+      <circle cx="108" cy="48" r="2.2" fill="#4fc3f7" opacity="0.95"/>
+      <circle cx="108" cy="48" r="4.2" fill="#4fc3f7" opacity="0.12"/>
+      <circle cx="12"  cy="72" r="2"   fill="#4fc3f7" opacity="0.8"/>
+      <circle cx="12"  cy="72" r="3.8" fill="#4fc3f7" opacity="0.1"/>
+      <!-- B electrons -->
+      <circle cx="104" cy="78" r="1.9" fill="#4fc3f7" opacity="0.85"/>
+      <circle cx="104" cy="78" r="3.6" fill="#4fc3f7" opacity="0.1"/>
+      <circle cx="16"  cy="42" r="1.7" fill="#4fc3f7" opacity="0.7"/>
+      <circle cx="16"  cy="42" r="3.2" fill="#4fc3f7" opacity="0.09"/>
+      <!-- C electron -->
+      <circle cx="60"  cy="11" r="2"   fill="#4fc3f7" opacity="0.9"/>
+      <circle cx="60"  cy="11" r="3.8" fill="#4fc3f7" opacity="0.11"/>
+
+      <!-- ── Mid rings ── -->
+      <circle cx="60" cy="60" r="36" stroke="#4fc3f7" stroke-width="0.5" opacity="0.25"/>
+      <circle cx="60" cy="60" r="30" stroke="#4fc3f7" stroke-width="0.4" stroke-dasharray="3 3" opacity="0.18"/>
+      <circle cx="60" cy="60" r="24" stroke="#4fc3f7" stroke-width="0.35" opacity="0.14"/>
+
+      <!-- ── Tick marks at cardinal & diagonal ── -->
+      <line x1="60" y1="4"   x2="60" y2="14"  stroke="#4fc3f7" stroke-width="0.5" opacity="0.45"/>
+      <line x1="60" y1="106" x2="60" y2="116" stroke="#4fc3f7" stroke-width="0.5" opacity="0.45"/>
+      <line x1="4"  y1="60"  x2="14" y2="60"  stroke="#4fc3f7" stroke-width="0.5" opacity="0.45"/>
+      <line x1="106" y1="60" x2="116" y2="60" stroke="#4fc3f7" stroke-width="0.5" opacity="0.45"/>
+      <!-- diagonal ticks -->
+      <line x1="18"  y1="18"  x2="24"  y2="24"  stroke="#4fc3f7" stroke-width="0.4" opacity="0.2"/>
+      <line x1="96"  y1="18"  x2="102" y2="24"  stroke="#4fc3f7" stroke-width="0.4" opacity="0.2"/>
+      <line x1="18"  y1="102" x2="24"  y2="96"  stroke="#4fc3f7" stroke-width="0.4" opacity="0.2"/>
+      <line x1="96"  y1="102" x2="102" y2="96"  stroke="#4fc3f7" stroke-width="0.4" opacity="0.2"/>
+
+      <!-- ── Inner precision ring ── -->
+      <circle cx="60" cy="60" r="16" stroke="#4fc3f7" stroke-width="0.5" opacity="0.35"/>
+      <!-- small notches on inner ring -->
+      <line x1="60" y1="44" x2="60" y2="48" stroke="#4fc3f7" stroke-width="0.6" opacity="0.5"/>
+      <line x1="60" y1="72" x2="60" y2="76" stroke="#4fc3f7" stroke-width="0.6" opacity="0.5"/>
+      <line x1="44" y1="60" x2="48" y2="60" stroke="#4fc3f7" stroke-width="0.6" opacity="0.5"/>
+      <line x1="72" y1="60" x2="76" y2="60" stroke="#4fc3f7" stroke-width="0.6" opacity="0.5"/>
+
+      <!-- ── Nucleus — pure geometry, no filters ── -->
+      <circle cx="60" cy="60" r="18" fill="#4fc3f7" opacity="0.04"/>
+      <circle cx="60" cy="60" r="13" fill="#4fc3f7" opacity="0.07"/>
+      <circle cx="60" cy="60" r="9"  fill="#4fc3f7" opacity="0.1"/>
+      <circle cx="60" cy="60" r="6"  fill="#4fc3f7" opacity="0.6"/>
+      <circle cx="60" cy="60" r="3.8" fill="#a8e6ff"/>
+      <circle cx="60" cy="60" r="1.8" fill="#ffffff"/>
+    </svg>
+  </div>
+  <p class="hero-eyebrow">Interactive Quantum Field Theory Simulator</p>
+  <h1 class="hero-title">Quantum <em>Vacuum</em></h1>
+  <p class="hero-sub-title">Where nothing teems with everything</p>
+  <p class="hero-eq">⟨0|φ²|0⟩ = ∫ d³k/(2π)³ · <span>ℏ/2ω<sub>k</sub></span></p>
+  <div class="hero-actions">
+    <a href="simulation.html" class="btn-primary">Open Simulator</a>
+    <a href="#views" class="btn-ghost">Explore Physics</a>
+  </div>
+  <div class="scroll-hint">
+    <span>scroll</span>
+    <div class="scroll-arrow"></div>
+  </div>
+</div>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat-item reveal">
+    <span class="stat-val">5</span>
+    <span class="stat-lbl">Visualization Modes</span>
+  </div>
+  <div class="stat-item reveal">
+    <span class="stat-val">ℏ/2</span>
+    <span class="stat-lbl">Zero-point energy per mode</span>
+  </div>
+  <div class="stat-item reveal">
+    <span class="stat-val">∞</span>
+    <span class="stat-lbl">Vacuum modes (truncated)</span>
+  </div>
+  <div class="stat-item reveal">
+    <span class="stat-val">1/d⁴</span>
+    <span class="stat-lbl">Casimir force scaling</span>
+  </div>
+</div>
+
+<!-- VIEWS SECTION -->
+<section id="views">
+  <span class="section-tag reveal">Visualization Modes</span>
+  <h2 class="section-title reveal">Four windows into the vacuum</h2>
+  <p class="section-body reveal">Each view renders a different facet of the quantum vacuum — from raw field fluctuations to the measurable Casimir force between conducting plates.</p>
+
+  <div class="views-grid">
+    <a href="simulation.html#tab=0" class="view-card reveal" style="--card-color: #4fc3f7; text-decoration:none;">
+      <span class="view-num">01 —</span>
+      <div class="view-title">Scalar Field φ(x,y,t)</div>
+      <div class="view-eq">⟨0|φ²|0⟩ = ∫ d³k · ℏ/2ω<sub>k</sub></div>
+      <p class="view-desc">A live 2D canvas of the vacuum scalar field assembled from superimposed plane-wave modes. Watch zero-point fluctuations shimmer across space as each mode oscillates at its natural frequency.</p>
+    </a>
+    <a href="simulation.html#tab=1" class="view-card reveal" style="--card-color: #ce93d8; text-decoration:none;">
+      <span class="view-num">02 —</span>
+      <div class="view-title">Wigner Phase Space</div>
+      <div class="view-eq">W(x,p) = (1/πℏ) e<sup>−x²/2σ²−p²/2σ²</sup></div>
+      <p class="view-desc">The Wigner quasi-probability distribution shows the vacuum state as a Gaussian in phase space — squeezed to the Heisenberg minimum uncertainty ellipse σₓσₚ = ℏ/2.</p>
+    </a>
+    <a href="simulation.html#tab=2" class="view-card reveal" style="--card-color: #ffd54f; text-decoration:none;">
+      <span class="view-num">03 —</span>
+      <div class="view-title">Mode Spectrum S(ω)</div>
+      <div class="view-eq">S(ω) = ℏω/2 &nbsp; per mode</div>
+      <p class="view-desc">The power spectral density of vacuum fluctuations plotted against angular frequency. Energy rises linearly — the relentless ℏω/2 floor that cannot be extracted yet drives real physics.</p>
+    </a>
+    <a href="simulation.html#tab=3" class="view-card reveal" style="--card-color: #a5d6a7; text-decoration:none;">
+      <span class="view-num">04 —</span>
+      <div class="view-title">Casimir Force F(d)</div>
+      <div class="view-eq">F(d) = −π²ℏc / 240d⁴</div>
+      <p class="view-desc">Two parallel conducting plates exclude long-wavelength modes, creating a measurable attractive force. Watch the animated plates and live force curve respond to separation distance.</p>
+    </a>
+    <a href="simulation.html#tab=4" class="view-card reveal" style="--card-color: #ce93d8; text-decoration:none;">
+      <span class="view-num">05 —</span>
+      <div class="view-title">3D Spacetime Grid</div>
+      <div class="view-eq">φ(x,y,z,t) = Σ A<sub>k</sub> cos(k·r − ω<sub>k</sub>t)</div>
+      <p class="view-desc">A true 3D Cartesian grid of space itself — elastic, warping, breathing with vacuum fluctuations. Lines bend and stretch as φ displaces the fabric. Drag to orbit freely with smooth inertia, flick to spin.</p>
+    </a>
+  </div>
+</section>
+
+<!-- CALLOUT -->
+<div class="callout">
+  <p class="callout-quote">"The vacuum is not emptiness. It is a sea of fluctuations — a ground state humming at every frequency, curving spacetime, pulling plates together."</p>
+  <p class="callout-attr">Quantum Electrodynamics · Zero-point energy · Casimir 1948</p>
+</div>
+
+<!-- FEATURES SECTION -->
+<section id="physics">
+  <span class="section-tag reveal">Physics Engine</span>
+  <h2 class="section-title reveal">Rigorous equations,<br>real-time rendering</h2>
+
+  <div class="features-layout">
+    <div class="feature-list">
+      <div class="feature-item reveal">
+        <div class="feature-dot"></div>
+        <div>
+          <span class="feature-name">Live mode superposition</span>
+          <p class="feature-desc">Up to 256 plane-wave modes summed in real time. Adjust mode count with the logarithmic slider and watch the field granularity transform.</p>
+        </div>
+      </div>
+      <div class="feature-item reveal">
+        <div class="feature-dot"></div>
+        <div>
+          <span class="feature-name">Adjustable parameters</span>
+          <p class="feature-desc">Control ω₀, mode count, and animation speed. All visualizations update live — no page reload, no approximations hidden away.</p>
+        </div>
+      </div>
+      <div class="feature-item reveal">
+        <div class="feature-dot"></div>
+        <div>
+          <span class="feature-name">Wigner distribution rendering</span>
+          <p class="feature-desc">Phase-space probability density rendered pixel-by-pixel. The Heisenberg ellipse is overlaid analytically at σₓσₚ = ℏ/2.</p>
+        </div>
+      </div>
+      <div class="feature-item reveal">
+        <div class="feature-dot"></div>
+        <div>
+          <span class="feature-name">Casimir animation</span>
+          <p class="feature-desc">Plates oscillate while force and potential curves update in real time. The 1/d⁴ scaling is numerically exact using CODATA physical constants.</p>
+        </div>
+      </div>
+      <div class="feature-item reveal">
+        <div class="feature-dot"></div>
+        <div>
+          <span class="feature-name">3D elastic spacetime</span>
+          <p class="feature-desc">A full x,y,z grid warped by φ(x,y,z,t) in real time. tanh-clamped displacement keeps the fabric elastic no matter the parameters. Drag-to-rotate with smooth inertia — flick and it coasts.</p>
+        </div>
+      </div>
+      <div class="feature-item reveal">
+        <div class="feature-dot"></div>
+        <div>
+          <span class="feature-name">Device pixel ratio aware</span>
+          <p class="feature-desc">All canvas rendering is DPR-scaled for crisp output on retina and high-DPI displays.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- equation panel -->
+    <div class="eq-panel reveal">
+      <span class="eq-panel-title">Key equations</span>
+
+      <div class="eq-block">
+        <span class="eq-name">Zero-point energy</span>
+        <div class="eq-math">E₀ = <span class="gold">½ℏω</span></div>
+      </div>
+      <div class="eq-block">
+        <span class="eq-name">Heisenberg bound</span>
+        <div class="eq-math">ΔxΔp ≥ <span class="gold">ℏ/2</span></div>
+      </div>
+      <div class="eq-block">
+        <span class="eq-name">Mode amplitude</span>
+        <div class="eq-math">Aₖ = √(<span class="gold">ℏ / 2mωₖ</span>)</div>
+      </div>
+      <div class="eq-block">
+        <span class="eq-name">Casimir force density</span>
+        <div class="eq-math"><span class="green">F(d) = −π²ℏc / 240d⁴</span></div>
+      </div>
+      <div class="eq-block">
+        <span class="eq-name">Vacuum field variance</span>
+        <div class="eq-math">⟨0|φ²|0⟩ = ∫ d³k/(2π)³ · ℏ/2ωₖ</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<div id="cta">
+  <p class="cta-label">Ready to explore?</p>
+  <h2 class="cta-title">Open the vacuum</h2>
+  <p class="cta-sub">No install required. Runs entirely in-browser. Adjust every parameter, zoom any view, and feel the zero-point field beneath your cursor.</p>
+  <a href="simulation.html" class="btn-primary">Launch Quantum Vacuum →</a>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <span class="footer-logo">
+    <svg width="18" height="18" viewBox="0 0 28 28" fill="none" style="display:inline-block;vertical-align:middle;margin-right:8px;">
+      <ellipse cx="14" cy="14" rx="12" ry="5.5" stroke="#4fc3f7" stroke-width="0.7" stroke-dasharray="2.5 2" opacity="0.4" transform="rotate(-30,14,14)"/>
+      <ellipse cx="14" cy="14" rx="12" ry="5.5" stroke="#4fc3f7" stroke-width="0.5" stroke-dasharray="2 3" opacity="0.25" transform="rotate(60,14,14)"/>
+      <circle cx="14" cy="14" r="3.2" fill="#4fc3f7" opacity="0.5"/>
+      <circle cx="14" cy="14" r="1.4" fill="#e8f4fd" opacity="0.7"/>
+    </svg>
+    Quantum Vacuum
+  </span>
+  <span class="footer-note">Interactive QFT visualization · ℏ = 1.055 × 10⁻³⁴ J·s · c = 3 × 10⁸ m/s</span>
+</footer>
+
+<script>
+/* ─── Animated particle field background ─── */
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let W, H;
+let particles = [];
+
+function resize() {
+  W = canvas.width  = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+const N_PARTICLES = 120;
+
+for (let i = 0; i < N_PARTICLES; i++) {
+  particles.push({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    vx: (Math.random() - 0.5) * 0.18,
+    vy: (Math.random() - 0.5) * 0.18,
+    r: Math.random() * 1.2 + 0.3,
+    alpha: Math.random() * 0.35 + 0.05,
+    phase: Math.random() * Math.PI * 2,
+    freq: 0.4 + Math.random() * 0.8,
+  });
+}
+
+let t = 0;
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  // Subtle radial gradient
+  const g = ctx.createRadialGradient(W/2, H*0.4, 0, W/2, H*0.4, Math.max(W,H)*0.7);
+  g.addColorStop(0, 'rgba(79,195,247,0.025)');
+  g.addColorStop(1, 'transparent');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // Connect nearby particles
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i+1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x;
+      const dy = particles[i].y - particles[j].y;
+      const d = Math.sqrt(dx*dx + dy*dy);
+      if (d < 130) {
+        const a = (1 - d/130) * 0.045;
+        ctx.beginPath();
+        ctx.strokeStyle = `rgba(79,195,247,${a})`;
+        ctx.lineWidth = 0.5;
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // Draw particles
+  for (const p of particles) {
+    const flicker = p.alpha * (0.7 + 0.3 * Math.sin(t * p.freq + p.phase));
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(79,195,247,${flicker})`;
+    ctx.fill();
+
+    p.x += p.vx;
+    p.y += p.vy;
+    if (p.x < -10) p.x = W + 10;
+    if (p.x > W+10) p.x = -10;
+    if (p.y < -10) p.y = H + 10;
+    if (p.y > H+10) p.y = -10;
+  }
+
+  t += 0.012;
+  requestAnimationFrame(draw);
+}
+draw();
+
+/* ─── Intersection observer reveals ─── */
+const reveals = document.querySelectorAll('.reveal');
+const io = new IntersectionObserver((entries) => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('visible'), 60);
+      io.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1 });
+reveals.forEach(el => io.observe(el));
+</script>
+</body>
+</html>

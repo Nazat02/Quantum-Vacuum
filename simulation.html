@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quantum Vacuum</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&display=swap');
+
+:root {
+  --bg:      #04060f;
+  --surface: #080c1a;
+  --surface2:#0a0f20;
+  --border:  #1a2040;
+  --accent:  #4fc3f7;
+  --gold:    #ffd54f;
+  --green:   #a5d6a7;
+  --red:     #ef9a9a;
+  --text:    #cdd9f0;
+  --muted:   #5a6a8a;
+  --bright:  #e8f4fd;
+
+  /* type scale */
+  --fs-xs:   7px;
+  --fs-sm:   8px;
+  --fs-md:   9px;
+  --fs-eq:   13px;
+
+  /* spacing */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+
+  /* radii */
+  --r-sm: 3px;
+  --r-md: 5px;
+  --r-pill: 20px;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+html, body {
+  width:100%; height:100%;
+  overflow:hidden;
+  background:var(--bg);
+  color:var(--text);
+  font-family:'JetBrains Mono',monospace;
+  -webkit-text-size-adjust:100%;
+}
+
+/* ═══════════════════════════════════════════
+   HEADER  — single line, never wraps
+═══════════════════════════════════════════ */
+#hdr {
+  position:fixed; top:0; left:0; right:0; z-index:20;
+  height:44px;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0 14px;
+  background:rgba(4,6,15,0.97);
+  border-bottom:1px solid var(--border);
+}
+#hdr h1 {
+  font-family:'Crimson Pro',serif;
+  font-size:16px; font-weight:300;
+  color:var(--bright); white-space:nowrap;
+  flex-shrink:0;
+}
+#back-btn {
+  font-size:7.5px; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--muted); text-decoration:none;
+  padding:5px 11px; border:1px solid var(--border);
+  border-radius:var(--r-pill);
+  flex-shrink:0; white-space:nowrap;
+  transition:color .15s, border-color .15s;
+  display:flex; align-items:center;
+}
+#back-btn:hover { color:var(--accent); border-color:var(--accent); }
+#hdr .sub {
+  font-size:8px; color:var(--muted);
+  letter-spacing:0.1em; text-transform:uppercase;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  margin-left:12px; flex:0 1 auto;
+  display:none; /* off on mobile */
+}
+
+/* ═══════════════════════════════════════════
+   APP SHELL — fills below header
+═══════════════════════════════════════════ */
+#app {
+  position:fixed;
+  top:44px; left:0; right:0; bottom:0;
+  display:flex;
+  flex-direction:column; /* MOBILE DEFAULT: canvas on top, panel below */
+}
+
+/* ═══════════════════════════════════════════
+   CANVAS AREA
+═══════════════════════════════════════════ */
+#cw {
+  position:relative;
+  flex:1 1 0;
+  min-height:180px;
+  overflow:hidden;
+  background:var(--bg);
+}
+#cw canvas {
+  display:block; width:100%; height:100%;
+}
+#cw .grid-bg {
+  position:absolute; inset:0; pointer-events:none;
+  background-image:
+    linear-gradient(rgba(79,195,247,.022) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(79,195,247,.022) 1px,transparent 1px);
+  background-size:48px 48px;
+}
+#overlay {
+  position:absolute; top:9px; left:10px;
+  pointer-events:none;
+  max-width:calc(100% - 20px);
+  background:rgba(4,6,15,0.55);
+  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  border:1px solid rgba(26,32,64,0.6);
+  border-radius:var(--r-md);
+  padding:6px 10px;
+}
+#overlay .mlbl {
+  font-size:var(--fs-sm); letter-spacing:.14em; text-transform:uppercase;
+  color:var(--accent); opacity:.8; margin-bottom:2px;
+}
+#overlay .meq {
+  font-family:'Crimson Pro',serif;
+  font-size:12px; font-style:italic; font-weight:300;
+  color:var(--bright); line-height:1.5;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  max-width:100%;
+}
+#overlay .meq sub, #overlay .meq sup { font-size:8px; }
+
+#stats {
+  position:absolute; bottom:10px; left:50%;
+  transform:translateX(-50%);
+  display:flex; gap:var(--sp-1); pointer-events:none;
+}
+.spl {
+  background:rgba(8,12,26,.82);
+  backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  border:1px solid var(--border);
+  border-radius:var(--r-pill); padding:3px 10px;
+  font-size:var(--fs-sm); white-space:nowrap;
+}
+.spl span { color:var(--accent); }
+
+#zoom-btns {
+  position:absolute; bottom:10px; right:10px;
+  display:flex; flex-direction:column; gap:4px;
+  z-index:10;
+}
+#zoom-btns button {
+  width:34px; height:34px;
+  background:rgba(8,12,26,.85);
+  backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  border:1px solid var(--border);
+  border-radius:var(--r-md);
+  color:var(--accent); font-size:18px; line-height:1;
+  cursor:pointer; transition:background .15s, color .15s;
+  display:flex; align-items:center; justify-content:center;
+}
+#zoom-btns button:hover  { background:rgba(79,195,247,.15); color:var(--bright); }
+#zoom-btns button:active { background:rgba(79,195,247,.25); }
+
+/* ═══════════════════════════════════════════
+   PANEL — below canvas on mobile
+═══════════════════════════════════════════ */
+#panel {
+  flex:0 0 auto;
+  height:46vh;
+  min-height:220px;
+  max-height:52vh;
+  background:var(--surface);
+  border-top:1px solid var(--border);
+  overflow-y:auto;
+  overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+}
+
+/* sticky tab bar inside panel */
+.tabs-row {
+  position:sticky; top:0; z-index:5;
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  padding:7px 10px 0;
+}
+.tabs {
+  display:flex; gap:1px;
+  background:var(--border);
+  border-radius:var(--r-md); overflow:hidden;
+}
+.tab {
+  flex:1; border:none;
+  padding:9px 2px;
+  font-family:inherit; font-size:var(--fs-md);
+  letter-spacing:.07em; text-transform:uppercase;
+  background:var(--surface); color:var(--muted);
+  cursor:pointer; transition:background .15s,color .15s;
+  line-height:1; position:relative;
+}
+.tab:hover:not(.on) { background:#0a1020; color:var(--text); }
+.tab:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.tab.on { background:#0b1424; color:var(--accent); }
+.tab.on::after {
+  content:''; position:absolute; bottom:0; left:10%; right:10%; height:2px;
+  background:var(--accent); border-radius:2px 2px 0 0;
+}
+
+/* panel content: single column on mobile */
+.pcontent {
+  padding:10px var(--sp-3) var(--sp-4);
+  display:flex; flex-direction:column; gap:var(--sp-3);
+}
+
+/* params + legend: stacked on mobile, side-by-side only in desktop sidebar */
+.row2 { display:flex; flex-direction:column; gap:var(--sp-3); }
+.row2 > * { min-width:0; }
+
+/* ── section title ── */
+.slbl {
+  font-size:var(--fs-xs); letter-spacing:.16em;
+  text-transform:uppercase; color:var(--muted);
+  margin-bottom:var(--sp-2);
+}
+
+/* ── eq blocks ── */
+.eqb {
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:var(--r-sm);
+  padding:var(--sp-2) 10px; margin-bottom:var(--sp-1);
+}
+.eqb:last-child { margin-bottom:0; }
+.eqn {
+  font-size:var(--fs-xs); color:var(--muted);
+  text-transform:uppercase; letter-spacing:.12em; margin-bottom:3px;
+}
+.eqm {
+  font-family:'Crimson Pro',serif;
+  font-style:italic; font-size:var(--fs-eq);
+  color:var(--bright); line-height:1.55;
+}
+.eqm sub, .eqm sup { font-size:var(--fs-xs); }
+.eqv {
+  font-size:var(--fs-xs); color:var(--green); margin-top:3px;
+  font-style:normal; font-family:'JetBrains Mono',monospace;
+}
+
+/* ── readout 2×2 grid ── */
+.rgrid { display:grid; grid-template-columns:1fr 1fr; gap:var(--sp-1); }
+.rbox {
+  background:var(--surface2); border:1px solid var(--border);
+  border-radius:var(--r-sm); padding:6px var(--sp-2);
+}
+.rlbl {
+  font-size:var(--fs-xs); color:var(--muted);
+  text-transform:uppercase; letter-spacing:.10em; margin-bottom:2px;
+}
+.rval { font-size:12px; color:var(--accent); font-weight:500; }
+.runit { font-size:var(--fs-xs); color:var(--muted); margin-top:1px; }
+
+/* ── sliders ── */
+.prow {
+  display:flex; align-items:center; gap:var(--sp-1); margin-bottom:var(--sp-2);
+}
+.prow:last-child { margin-bottom:0; }
+.plbl {
+  font-size:var(--fs-sm); color:var(--muted);
+  flex:0 0 68px; white-space:nowrap;
+}
+.prow input[type=range] {
+  -webkit-appearance:none; flex:1 1 auto;
+  height:3px; background:var(--border);
+  outline:none; border-radius:2px; cursor:pointer;
+  touch-action:manipulation;
+}
+.prow input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance:none;
+  width:16px; height:16px;
+  border-radius:50%; background:var(--accent);
+  box-shadow:0 0 0 2px rgba(79,195,247,.2);
+  cursor:pointer; transition:box-shadow .15s;
+}
+.prow input[type=range]:hover::-webkit-slider-thumb,
+.prow input[type=range]:focus::-webkit-slider-thumb {
+  box-shadow:0 0 0 4px rgba(79,195,247,.25);
+}
+.prow input[type=range]::-moz-range-thumb {
+  width:16px; height:16px; border-radius:50%;
+  background:var(--accent); border:none;
+  box-shadow:0 0 0 2px rgba(79,195,247,.2);
+}
+.prow input[type=range]::-moz-range-progress {
+  background:var(--accent); height:3px; border-radius:2px;
+}
+.pval {
+  font-size:var(--fs-sm); color:var(--accent);
+  flex:0 0 32px; text-align:right; font-variant-numeric:tabular-nums;
+}
+
+/* ── legend ── */
+.lgrow { display:flex; align-items:center; gap:var(--sp-1); margin-bottom:5px; }
+.lgrow:last-child { margin-bottom:0; }
+.lgdot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+.lgtxt { font-size:var(--fs-sm); color:var(--muted); }
+
+
+/* ═══════════════════════════════════════════
+   DESKTOP ≥ 960px:
+   Same stacked layout as mobile — canvas top,
+   panel below — just bigger text & spacing.
+   NO side-by-side.
+═══════════════════════════════════════════ */
+@media (min-width:960px) {
+  #hdr { height:52px; padding:0 24px; }
+  #hdr h1 { font-size:22px; }
+  #hdr .sub { display:block; }
+
+  /* stay column — canvas on top, panel below */
+  #app { flex-direction:column; }
+
+  /* canvas takes ~60vh */
+  #cw { flex:0 0 60vh; min-height:340px; }
+
+  /* panel fills remaining space, scrollable */
+  #panel {
+    flex:1 1 auto;
+    height:auto; min-height:0; max-height:none;
+    border-top:1px solid var(--border);
+    overflow-y:auto;
+    scrollbar-width:thin;
+    scrollbar-color:var(--border) transparent;
+  }
+
+  /* bigger text & spacing */
+  .pcontent { padding:20px 32px 32px; gap:20px; }
+  .tabs-row  { padding:12px 24px 0; }
+  .tab       { font-size:11px; padding:12px 10px; }
+
+  .slbl  { font-size:9px; }
+  .eqn   { font-size:9px; }
+  .eqm   { font-size:16px; }
+  .eqv   { font-size:9px; }
+  .rlbl  { font-size:9px; }
+  .rval  { font-size:17px; }
+  .runit { font-size:9px; }
+  .plbl  { font-size:11px; flex-basis:96px; }
+  .pval  { font-size:11px; flex-basis:44px; }
+  .lgtxt { font-size:11px; }
+  .lgdot { width:9px; height:9px; }
+
+  /* params + legend sit side-by-side in the wide panel */
+  .row2 { flex-direction:row; gap:32px; }
+  .row2 > * { flex:1 1 0; }
+
+  #overlay { padding:10px 16px; }
+  #overlay .mlbl { font-size:10px; }
+  #overlay .meq  { font-size:17px; }
+
+  .spl { font-size:10px; padding:5px 16px; }
+
+  .prow input[type=range]::-webkit-slider-thumb { width:20px; height:20px; }
+  .prow input[type=range]::-moz-range-thumb     { width:20px; height:20px; }
+}
+
+@media (min-width:1280px) {
+  #cw   { flex-basis:63vh; }
+  .eqm  { font-size:17px; }
+  .rval { font-size:18px; }
+  #overlay .meq { font-size:18px; }
+  .tab  { font-size:12px; }
+}
+
+@media (min-width:1600px) {
+  #cw { flex-basis:66vh; }
+  .pcontent { padding:24px 40px 40px; gap:24px; }
+  .eqm  { font-size:19px; }
+  .tab  { font-size:13px; padding:14px 12px; }
+  .plbl { font-size:13px; flex-basis:120px; }
+  .pval { font-size:13px; }
+  .lgtxt { font-size:13px; }
+}
+
+/* landscape phone */
+@media (max-width:767px) and (orientation:landscape) {
+  #panel {
+    height:38vh;
+    min-height:160px;
+    max-height:42vh;
+  }
+}
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <h1>Quantum Vacuum Fluctuations</h1>
+  <span class="sub">Mathematically exact &nbsp;·&nbsp; ℏ = 1.055 × 10⁻³⁴ J·s</span>
+  <a href="index.html" id="back-btn" title="Back to overview">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style="display:inline-block;vertical-align:middle;margin-right:5px;"><path d="M9 2L4 7l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Overview
+  </a>
+</div>
+
+<div id="app">
+
+  <!-- CANVAS -->
+  <div id="cw">
+    <div class="grid-bg"></div>
+    <canvas id="main"></canvas>
+    <div id="overlay">
+      <div class="mlbl" id="vlbl">Scalar Field φ(x,y,t)</div>
+      <div class="meq"  id="veq">⟨0|φ²|0⟩ = ∫ d³k/(2π)³ · ℏ/2ω<sub>k</sub></div>
+    </div>
+    <div id="stats">
+      <div class="spl">t = <span id="st-t">0.000</span></div>
+      <div class="spl">N = <span id="st-n">32</span></div>
+      <div class="spl">rms = <span id="st-r">—</span></div>
+    </div>
+    <div id="zoom-btns">
+      <button id="zin"  onpointerdown="startZoom(0.08)"  onpointerup="stopZoom()" onpointerleave="stopZoom()">＋</button>
+      <button id="zrst" onclick="changeZoom(0)">⊙</button>
+      <button id="zout" onpointerdown="startZoom(-0.08)" onpointerup="stopZoom()" onpointerleave="stopZoom()">－</button>
+    </div>
+  </div>
+
+  <!-- PANEL -->
+  <div id="panel">
+
+    <div class="tabs-row">
+      <div class="tabs">
+        <button class="tab on"  onclick="sv(0,this)">Field</button>
+        <button class="tab"     onclick="sv(1,this)">Wigner</button>
+        <button class="tab"     onclick="sv(2,this)">Modes</button>
+        <button class="tab"     onclick="sv(3,this)">Casimir</button>
+        <button class="tab"     onclick="sv(4,this)">3D</button>
+      </div>
+    </div>
+
+    <div class="pcontent">
+
+      <!-- Equations -->
+      <div>
+        <div class="slbl">Exact formulae</div>
+        <div id="eqs"></div>
+      </div>
+
+      <!-- Observables -->
+      <div>
+        <div class="slbl">Live observables</div>
+        <div class="rgrid">
+          <div class="rbox"><div class="rlbl">E<sub>ZP</sub> / mode</div><div class="rval">½ℏω</div><div class="runit">zero-point</div></div>
+          <div class="rbox"><div class="rlbl">⟨x²⟩½ rms</div><div class="rval" id="lrms">—</div><div class="runit">√(ℏ/2mω)</div></div>
+          <div class="rbox"><div class="rlbl">ΔE · Δt</div><div class="rval">≥ ℏ/2</div><div class="runit">uncertainty</div></div>
+          <div class="rbox"><div class="rlbl">S(ω)</div><div class="rval">ℏω/2</div><div class="runit">per mode</div></div>
+        </div>
+      </div>
+
+      <!-- Params + Legend: side-by-side on mobile, stacked in sidebar -->
+      <div class="row2">
+        <div>
+          <div class="slbl">Parameters</div>
+          <div class="prow"><span class="plbl">ω₀ freq</span><input type="range" min=".3" max="3" step=".1" value="1" oninput="up('omega',this)"><span class="pval" id="pv-omega">1.0</span></div>
+          <div class="prow"><span class="plbl">N modes</span><input type="range" min="2" max="8" step="1" value="5" oninput="up('nmodes',this)"><span class="pval" id="pv-nmodes">32</span></div>
+          <div class="prow"><span class="plbl">coupling λ</span><input type="range" min=".1" max="2" step=".05" value="1" oninput="up('lambda',this)"><span class="pval" id="pv-lambda">1.0</span></div>
+          <div class="prow"><span class="plbl">time speed</span><input type="range" min=".1" max="3" step=".1" value="1" oninput="up('speed',this)"><span class="pval" id="pv-speed">1.0</span></div>
+        </div>
+        <div>
+          <div class="slbl">Legend</div>
+          <div id="legend"></div>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /panel -->
+
+</div><!-- /app -->
+
+<script>
+'use strict';
+// ── Constants (natural units) ────────────────────────────────────────────────
+const HBAR=1, C=1, M=1;
+let P = {omega:1, nmodes:32, lambda:1, speed:1};
+let time=0, view=0, zoom=1;
+let _zoomTimer=null;
+
+function changeZoom(delta){
+  if(delta===0){ zoom=1; return; }
+  zoom=Math.max(0.5, Math.min(4, zoom+delta));
+}
+
+function startZoom(delta){
+  changeZoom(delta); // immediate first step
+  _zoomTimer=setInterval(()=>changeZoom(delta), 80);
+}
+
+function stopZoom(){
+  if(_zoomTimer){ clearInterval(_zoomTimer); _zoomTimer=null; }
+}
+
+// ── Canvas ───────────────────────────────────────────────────────────────────
+const cv  = document.getElementById('main');
+const ctx = cv.getContext('2d');
+const DPR = () => Math.min(window.devicePixelRatio||1, 2);
+
+// ── Scroll wheel zoom ─────────────────────────────────────────────────────────
+cv.addEventListener('wheel', e=>{
+  e.preventDefault();
+  changeZoom(e.deltaY < 0 ? 0.1 : -0.1);
+}, {passive:false});
+
+// ── Pinch zoom ────────────────────────────────────────────────────────────────
+let _pinchDist=null;
+cv.addEventListener('touchstart', e=>{
+  if(e.touches.length===2){
+    const dx=e.touches[0].clientX-e.touches[1].clientX;
+    const dy=e.touches[0].clientY-e.touches[1].clientY;
+    _pinchDist=Math.sqrt(dx*dx+dy*dy);
+  }
+},{passive:true});
+cv.addEventListener('touchmove', e=>{
+  if(e.touches.length===2 && _pinchDist){
+    const dx=e.touches[0].clientX-e.touches[1].clientX;
+    const dy=e.touches[0].clientY-e.touches[1].clientY;
+    const dist=Math.sqrt(dx*dx+dy*dy);
+    changeZoom((dist-_pinchDist)*0.005);
+    _pinchDist=dist;
+  }
+},{passive:true});
+cv.addEventListener('touchend', ()=>{ _pinchDist=null; },{passive:true});
+
+function resize(){
+  const wrap = document.getElementById('cw');
+  const d = DPR();
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){
+    cv.width=Math.round(w*d); cv.height=Math.round(h*d);
+  }
+}
+
+// ── Modes ─────────────────────────────────────────────────────────────────────
+let modes=[];
+function genModes(sq){
+  modes=[];
+  for(let i=0;i<sq;i++) for(let j=0;j<sq;j++){
+    const kx=(i-sq/2)*Math.PI/sq, ky=(j-sq/2)*Math.PI/sq;
+    const k=Math.sqrt(kx*kx+ky*ky)+.01;
+    const w=Math.sqrt(k*k+P.omega*P.omega);
+    const _ph=Math.random()*2*Math.PI;
+    const kz3=(Math.random()-.5)*Math.PI;
+    modes.push({kx,ky,kz:kz3,k,w,amp:Math.sqrt(HBAR/(2*M*w)),ph:_ph,phase:_ph});
+  }
+}
+genModes(Math.round(Math.sqrt(P.nmodes)));
+
+function phi(x,y,t){
+  let s=0; for(const m of modes) s+=m.amp*Math.cos(m.kx*x+m.ky*y-m.w*t+m.ph);
+  return s;
+}
+function rms(){ let s=0; for(const m of modes) s+=HBAR/(2*M*m.w); return Math.sqrt(s); }
+
+function fcol(v,mx){
+  const t=Math.max(-1,Math.min(1,v/mx));
+  if(t>=0) return`rgba(${20+t*60|0},${100+t*95|0},${180+t*75|0},${.15+t*.7})`;
+  const u=-t; return`rgba(${180+u*75|0},${80+u*54|0},${80+u*54|0},${.15+u*.7})`;
+}
+
+// ── VIEW 0: 3D cloth field ───────────────────────────────────────────────────
+// Precomputed projection constants (updated on resize)
+let _projC=Math.cos(Math.PI/6), _projS=Math.sin(Math.PI/6), _projSc=1;
+function proj(x,y,z,W,H){
+  return{sx:W/2+(x-y)*_projC*_projSc, sy:H/2+((x+y)*_projS*.55-z*.32)*_projSc};
+}
+
+function drawField(t){
+  const W=cv.width,H=cv.height,d=DPR();
+  _projSc=Math.min(W,H)*.22*zoom;
+
+  ctx.clearRect(0,0,W,H);
+  const bg=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.7);
+  bg.addColorStop(0,'#070b18');bg.addColorStop(1,'#030508');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+
+  // Adaptive grid: fewer cells on small/low-dpr screens
+  const px=W/d; // CSS width
+  const G = px < 400 ? 28 : px < 700 ? 36 : px < 1200 ? 44 : 52;
+  const sc=3.4, hs=0.62;
+
+  // ── 1. Sample field ──────────────────────────────────────────────────────
+  const F=new Float32Array(G*G);
+  let MX=0.001;
+  const twoPiL=2*Math.PI*P.lambda;
+  const tScaled=t*P.speed;
+  for(let iy=0;iy<G;iy++){
+    const fy=(iy/(G-1)-.5)*twoPiL;
+    for(let ix=0;ix<G;ix++){
+      const fx=(ix/(G-1)-.5)*twoPiL;
+      let s=0;
+      for(const m of modes) s+=m.amp*Math.cos(m.kx*fx+m.ky*fy-m.w*tScaled+m.ph);
+      const av=Math.abs(s); if(av>MX) MX=av;
+      F[iy*G+ix]=s;
+    }
+  }
+
+  // ── 2. Project all vertices once ─────────────────────────────────────────
+  const SX=new Float32Array(G*G), SY=new Float32Array(G*G);
+  const hw=W/2, hh=H/2;
+  const cS=_projC*_projSc, sS=_projS*.55*_projSc, zS=0.32*_projSc;
+  for(let iy=0;iy<G;iy++){
+    const yw=(iy/(G-1)-.5)*sc;
+    for(let ix=0;ix<G;ix++){
+      const xw=(ix/(G-1)-.5)*sc;
+      const z=F[iy*G+ix]*hs;
+      SX[iy*G+ix]=hw+(xw-yw)*cS;
+      SY[iy*G+ix]=hh+(xw+yw)*sS-z*zS;
+    }
+  }
+
+  // ── 3. Light direction ───────────────────────────────────────────────────
+  const Lx=-0.5,Ly=-0.7,Lz=1.0;
+  const Llen=Math.sqrt(Lx*Lx+Ly*Ly+Lz*Lz);
+  const step=sc/(G-1);
+
+  // ── 4. Fill pass — quads back-to-front, straight edges ──────────────────
+  for(let iy=G-2;iy>=0;iy--) for(let ix=G-2;ix>=0;ix--){
+    const i00=iy*G+ix, i10=i00+1, i01=i00+G, i11=i01+1;
+    const v00=F[i00],v10=F[i10],v01=F[i01],v11=F[i11];
+    const va=(v00+v10+v01+v11)*.25;
+
+    // normal from slope
+    const dzDx=(v10-v00)*hs/step, dzDy=(v01-v00)*hs/step;
+    const nLen=Math.sqrt(dzDx*dzDx+dzDy*dzDy+1);
+    const nx=-dzDx/nLen, ny=-dzDy/nLen, nz=1/nLen;
+
+    const diff=Math.max(0,(nx*Lx+ny*Ly+nz*Lz)/Llen);
+    const dot2=2*(nx*Lx/Llen+ny*Ly/Llen+nz*Lz/Llen);
+    const rz=dot2*nz-Lz/Llen;
+    const spec=Math.pow(Math.max(0,rz),.5)*0.22;
+    const lit=0.18+diff*0.62+spec;
+
+    const tn=Math.max(-1,Math.min(1,va/MX));
+    let R,G2,B,alpha;
+    if(tn>=0){
+      R=(18+tn*55)*lit|0; G2=(90+tn*110)*lit|0; B=(170+tn*85)*lit|0;
+      alpha=0.12+tn*0.75;
+    } else {
+      const u=-tn;
+      R=(170+u*85)*lit|0; G2=(65+u*60)*lit|0; B=(65+u*60)*lit|0;
+      alpha=0.12+u*0.75;
+    }
+    if(R>255)R=255; if(G2>255)G2=255; if(B>255)B=255;
+
+    ctx.beginPath();
+    ctx.moveTo(SX[i00],SY[i00]);
+    ctx.lineTo(SX[i10],SY[i10]);
+    ctx.lineTo(SX[i11],SY[i11]);
+    ctx.lineTo(SX[i01],SY[i01]);
+    ctx.closePath();
+    // pack rgba into a single integer-based string via typed trick
+    ctx.fillStyle=`rgba(${R},${G2},${B},${(alpha*100+.5|0)/100})`;
+    ctx.fill();
+  }
+
+  // ── 5. Single wire pass — draw all grid lines in two batches ─────────────
+  ctx.save();
+  ctx.strokeStyle='rgba(79,195,247,0.07)';
+  ctx.lineWidth=0.4;
+  ctx.beginPath();
+  // row lines
+  for(let iy=0;iy<G;iy++){
+    ctx.moveTo(SX[iy*G],SY[iy*G]);
+    for(let ix=1;ix<G;ix++) ctx.lineTo(SX[iy*G+ix],SY[iy*G+ix]);
+  }
+  // col lines
+  for(let ix=0;ix<G;ix++){
+    ctx.moveTo(SX[ix],SY[ix]);
+    for(let iy=1;iy<G;iy++) ctx.lineTo(SX[iy*G+ix],SY[iy*G+ix]);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // ── 6. Axes ───────────────────────────────────────────────────────────────
+  [[proj(sc*.5,0,0,W,H),'#ffd54f','x',5,3],[proj(0,sc*.5,0,W,H),'#a5d6a7','y',5,3],[proj(0,0,.72,W,H),'#ef9a9a','φ',-14,-2]].forEach(([to,col,l,dx,dy])=>{
+    const O=proj(0,0,0,W,H);
+    ctx.save();
+    ctx.beginPath();ctx.moveTo(O.sx,O.sy);ctx.lineTo(to.sx,to.sy);
+    ctx.strokeStyle=col;ctx.lineWidth=1;ctx.globalAlpha=.4;ctx.stroke();
+    ctx.globalAlpha=.7;ctx.fillStyle=col;ctx.font=`${9*d}px JetBrains Mono`;
+    ctx.fillText(l,to.sx+dx*d,to.sy+dy*d);
+    ctx.restore();
+  });
+}
+
+function updateReadouts(t){
+  const r=rms();
+  document.getElementById('st-t').textContent=(t*P.speed).toFixed(3);
+  document.getElementById('st-n').textContent=modes.length;
+  document.getElementById('st-r').textContent=r.toFixed(3);
+  document.getElementById('lrms').textContent=r.toFixed(3);
+}
+function drawWigner(){
+  const W=cv.width,H=cv.height,d=DPR();
+  ctx.clearRect(0,0,W,H);
+  const bg=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H));
+  bg.addColorStop(0,'#060a16');bg.addColorStop(1,'#030508');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  const sx=Math.sqrt(HBAR/(2*M*P.omega)),sp=Math.sqrt(HBAR*M*P.omega/2);
+  const N=180,xMax=4*sx,pMax=4*sp;
+  const img=ctx.createImageData(N,N);
+  let maxW=0;const wA=new Float32Array(N*N);
+  for(let iy=0;iy<N;iy++) for(let ix=0;ix<N;ix++){
+    const x=(ix/(N-1)-.5)*2*xMax,p=(iy/(N-1)-.5)*2*pMax;
+    const w=(1/(Math.PI*HBAR))*Math.exp(-(x*x/(sx*sx)+p*p/(sp*sp)));
+    wA[iy*N+ix]=w;if(w>maxW)maxW=w;
+  }
+  for(let i=0;i<N*N;i++){
+    const tt=wA[i]/maxW;
+    img.data[i*4  ]=20+tt*235|0;img.data[i*4+1]=55+tt*175|0;
+    img.data[i*4+2]=145+tt*110|0;img.data[i*4+3]=75+tt*180|0;
+  }
+  const off=typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(N,N):document.createElement('canvas');off.width=N;off.height=N;off.getContext('2d').putImageData(img,0,0);
+  const mg=Math.min(35,Math.min(W,H)*.07);
+  const sz=Math.max(20,(Math.min(W,H)-mg*2)*zoom);
+  const half=sz/2,cx=W/2,cy=H/2;
+  ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(off,cx-half,cy-half,sz,sz);ctx.restore();
+  ctx.save();
+  ctx.strokeStyle='rgba(79,195,247,.35)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(cx-half,cy);ctx.lineTo(cx+half,cy);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx,cy-half);ctx.lineTo(cx,cy+half);ctx.stroke();
+  const er=Math.max(4,half/7);
+  ctx.beginPath();ctx.strokeStyle='rgba(255,213,79,.65)';ctx.lineWidth=1.5;
+  ctx.setLineDash([4,4]);ctx.ellipse(cx,cy,er,er,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#ffd54f';ctx.font=`${9*d}px JetBrains Mono`;ctx.fillText('σₓσₚ=ℏ/2',cx+er+4*d,cy-5*d);
+  ctx.fillStyle='rgba(79,195,247,.75)';ctx.font=`italic ${11*d}px Crimson Pro`;
+  ctx.fillText('x',cx+half+4*d,cy+4*d);ctx.fillText('p',cx+3*d,cy-half-4*d);
+  ctx.fillStyle='rgba(200,220,255,.6)';ctx.font=`italic ${11*d}px Crimson Pro`;
+  ctx.fillText('W(x,p)=(1/πℏ)·exp[−x²/2σₓ²−p²/2σₚ²]',cx-half,cy-half-12*d);
+  ctx.restore();
+}
+
+// ── VIEW 2: Mode spectrum ─────────────────────────────────────────────────────
+function drawModes(t){
+  const W=cv.width,H=cv.height,d=DPR();
+  ctx.clearRect(0,0,W,H);
+  const bg=ctx.createRadialGradient(W/2,H*.5,10,W/2,H*.4,Math.max(W,H)*.7);
+  bg.addColorStop(0,'#060d1a');bg.addColorStop(1,'#030508');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  const byK=new Map();
+  for(const m of modes){const kb=Math.round(m.k*10)/10;if(!byK.has(kb))byK.set(kb,{k:m.k,omega:m.w,amp:0,cnt:0});const e=byK.get(kb);e.amp+=m.amp;e.cnt++;}
+  const sorted=Array.from(byK.values()).sort((a,b)=>a.k-b.k).slice(0,30);
+  if(!sorted.length)return;
+  const mxOm=sorted[sorted.length-1].omega+.5,mxAmp=Math.max(...sorted.map(s=>s.amp/s.cnt));
+  // zoom shrinks/grows the plot area around center
+  const cx=W/2,cy=H/2;
+  const pad={l:(60*d-cx)*zoom+cx, r:W-((W-20*d-cx)*zoom+cx), t:(40*d-cy)*zoom+cy, b:H-((H-50*d-cy)*zoom+cy)};
+  const pw=Math.max(1,W-pad.l-pad.r),ph=Math.max(1,H-pad.t-pad.b);
+  ctx.save();ctx.strokeStyle='rgba(79,195,247,.06)';ctx.lineWidth=1;
+  for(let i=0;i<=5;i++){const y=pad.t+ph*i/5;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+pw,y);ctx.stroke();}
+  ctx.beginPath();ctx.strokeStyle='rgba(255,213,79,.5)';ctx.lineWidth=1.5;ctx.setLineDash([6,4]);
+  for(let i=0;i<=100;i++){const om=(i/100)*mxOm;const x=pad.l+(om/mxOm)*pw,y=pad.t+ph-(HBAR*om/2/(HBAR*mxOm/2))*ph*.88;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}
+  ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='rgba(255,213,79,.7)';ctx.font=`${8.5*d}px JetBrains Mono`;ctx.fillText('S(ω)=ℏω/2',pad.l+pw*.55,pad.t+ph*.12);
+  sorted.forEach((m,i)=>{
+    const x=pad.l+(m.omega/mxOm)*pw,bH=Math.max(1,(m.amp/m.cnt/mxAmp)*ph*.85);
+    const bW=Math.max(2,pw/sorted.length*.6),y=pad.t+ph-bH;
+    const ef=(HBAR*m.omega/2)/(HBAR*mxOm/2);
+    const r=20+ef*200|0,g=100+ef*100|0,b=200+ef*55|0;
+    const pulse=1+.12*Math.sin(t*m.omega*P.speed+i);
+    ctx.save();ctx.shadowColor=`rgba(${r},${g},${b},.55)`;ctx.shadowBlur=5*d*pulse;
+    ctx.fillStyle=`rgba(${r},${g},${b},.78)`;ctx.fillRect(x-bW/2,y,bW,bH);ctx.restore();
+    ctx.fillStyle='rgba(255,255,255,.4)';ctx.fillRect(x-bW/2,y-1,bW,1.5);
+  });
+  ctx.strokeStyle='rgba(79,195,247,.35)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,pad.t+ph);ctx.lineTo(pad.l+pw,pad.t+ph);ctx.stroke();
+  ctx.fillStyle='rgba(79,195,247,.6)';ctx.font=`italic ${10*d}px Crimson Pro`;
+  ctx.fillText('ω_k',pad.l+pw+3*d,pad.t+ph+3*d);
+  ctx.save();ctx.translate(pad.l-36*d,pad.t+ph/2);ctx.rotate(-Math.PI/2);ctx.fillText('amplitude ∝ √(ℏ/2mω)',0,0);ctx.restore();
+  ctx.restore();
+}
+
+// ── VIEW 3: Casimir ───────────────────────────────────────────────────────────
+function drawCasimir(time){
+  const W=cv.width,H=cv.height,d=DPR();
+  ctx.clearRect(0,0,W,H);
+  const bg=ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#050912');bg.addColorStop(1,'#030508');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  const cx=W/2,cy=H/2;
+  const pad={l:(70*d-cx)*zoom+cx, r:W-((W-25*d-cx)*zoom+cx), t:(40*d-cy)*zoom+cy, b:H-((H-65*d-cy)*zoom+cy)};
+  const pw=Math.max(1,W-pad.l-pad.r),ph=Math.max(1,H-pad.t-pad.b);
+  const dMn=.3,dMx=4,fMn=-Math.PI*Math.PI*HBAR*C/(240*Math.pow(dMn,4));
+  const uMn=-Math.PI*Math.PI*HBAR*C/(720*Math.pow(dMn,3));
+  ctx.save();ctx.strokeStyle='rgba(79,195,247,.055)';ctx.lineWidth=1;
+  for(let i=0;i<=5;i++){const y=pad.t+ph*i/5,x=pad.l+pw*i/5;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+pw,y);ctx.stroke();ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,pad.t+ph);ctx.stroke();}
+  ctx.beginPath();ctx.strokeStyle='#a5d6a7';ctx.lineWidth=2.5;ctx.shadowColor='#a5d6a7';ctx.shadowBlur=8;
+  for(let i=0;i<=300;i++){const dd=dMn+(dMx-dMn)*i/300,F=-Math.PI*Math.PI*HBAR*C/(240*Math.pow(dd,4));const x=pad.l+((dd-dMn)/(dMx-dMn))*pw,y=pad.t+ph/2-(F/fMn)*ph*.42;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();ctx.shadowBlur=0;
+  ctx.beginPath();ctx.strokeStyle='rgba(79,195,247,.6)';ctx.lineWidth=1.5;ctx.setLineDash([5,5]);
+  for(let i=0;i<=300;i++){const dd=dMn+(dMx-dMn)*i/300,U=-Math.PI*Math.PI*HBAR*C/(720*Math.pow(dd,3));const x=pad.l+((dd-dMn)/(dMx-dMn))*pw,y=pad.t+ph/2-(U/uMn)*ph*.38;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle='rgba(79,195,247,.35)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,pad.t+ph);ctx.moveTo(pad.l,pad.t+ph/2);ctx.lineTo(pad.l+pw,pad.t+ph/2);ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.8)';ctx.font=`italic ${12*d}px Crimson Pro`;ctx.fillText('F(d) = −π²ℏc / 240d⁴',pad.l+pw*.03,pad.t+20*d);
+  ctx.fillStyle='rgba(79,195,247,.7)';ctx.font=`italic ${10*d}px Crimson Pro`;ctx.fillText('U(d) = −π²ℏc / 720d³',pad.l+pw*.03,pad.t+38*d);
+  const dA=dMn+(.5+(dMx-dMn-1)*.5*(1-Math.abs(Math.sin(time*P.speed*.4))));
+  const px1=Math.max(pad.l,Math.min(pad.l+pw-8*d,pad.l+((dA-dMn)/(dMx-dMn))*pw*.5));
+  const px2=Math.max(pad.l,Math.min(pad.l+pw-8*d,pad.l+((dA-dMn)/(dMx-dMn))*pw*.5+dA*pw*.12));
+  const pY=pad.t+ph*.82,pH=24*d,pW=5*d;
+  ctx.fillStyle='rgba(79,195,247,.72)';ctx.fillRect(px1,pY-pH/2,pW,pH);ctx.fillRect(px2,pY-pH/2,pW,pH);
+  const midX=(px1+px2)/2;
+  if(midX-px1>12*d){ctx.strokeStyle='#a5d6a7';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(px1+pW,pY);ctx.lineTo(midX-7*d,pY);ctx.stroke();ctx.beginPath();ctx.moveTo(px2,pY);ctx.lineTo(midX+7*d,pY);ctx.stroke();}
+  ctx.fillStyle='rgba(79,195,247,.55)';ctx.font=`${7.5*d}px JetBrains Mono`;ctx.fillText('d='+dA.toFixed(2),px1+2*d,pY+15*d);
+  ctx.fillStyle='rgba(79,195,247,.5)';ctx.font=`italic ${10*d}px Crimson Pro`;ctx.fillText('d (separation)',pad.l+pw/2-32*d,pad.t+ph+18*d);
+  ctx.restore();
+}
+
+// ── VIEW 4: 3D Spacetime Grid ────────────────────────────────────────────────
+const G3 = {
+  rotX: 0.38, rotY: 0.55,
+  velX: 0, velY: 0,           // angular velocity
+  isDrag:false, lastMX:0, lastMY:0,
+  lastT: 0,
+  autoRotate: true
+};
+
+function project3D(x, y, z, W, H, scale) {
+  const cosY = Math.cos(G3.rotY), sinY = Math.sin(G3.rotY);
+  const x1 = x * cosY - z * sinY;
+  const z1 = x * sinY + z * cosY;
+  const cosX = Math.cos(G3.rotX), sinX = Math.sin(G3.rotX);
+  const y1 = y * cosX - z1 * sinX;
+  const z2 = y * sinX + z1 * cosX;
+  const fov = 3.2;
+  const pz = z2 + fov;
+  const sx = W/2 + (x1 / pz) * scale * W * 0.44;
+  const sy = H/2 + (y1 / pz) * scale * H * 0.44;
+  return { sx, sy, depth: z2 };
+}
+
+// Compute field φ at any 3D point
+function field3D(x, y, z, t) {
+  let phi = 0;
+  const mSlice = modes.slice(0, Math.min(modes.length, 20));
+  for (const m of mSlice) {
+    phi += m.amp * Math.cos(m.kx*x*3 + m.ky*y*3 + m.kz*z*3 - m.w * t * P.speed + m.phase);
+  }
+  return phi * P.lambda * 0.55;
+}
+
+function drawSpacetimeGrid(time) {
+  const W = cv.width, H = cv.height, d = DPR();
+  ctx.fillStyle = '#030609';
+  ctx.fillRect(0, 0, W, H);
+
+  if (G3.autoRotate) {
+    G3.rotY += 0.004 * P.speed;
+  } else if (!G3.isDrag) {
+    // inertia: coast then damp to zero
+    G3.rotY  += G3.velY;
+    G3.rotX  += G3.velX;
+    G3.rotX   = Math.max(-1.4, Math.min(1.4, G3.rotX));
+    G3.velY  *= 0.92;
+    G3.velX  *= 0.92;
+  }
+
+  // ── Constants ──────────────────────────────────────────────────────────────
+  const GRID  = 8;      // grid lines per axis  (8³ = 512 verts, fast)
+  const SUBS  = 6;      // subdivisions per segment
+  const N     = (GRID - 1) * SUBS + 1;  // total sample points per line
+  const RANGE = 1.0;
+  const sc    = zoom;
+  const DISP  = 0.055;  // warp strength — gentle elastic feel
+
+  // Pre-cache rotation trig
+  const cosY = Math.cos(G3.rotY), sinY = Math.sin(G3.rotY);
+  const cosX = Math.cos(G3.rotX), sinX = Math.sin(G3.rotX);
+  const FOV  = 3.2;
+  const CX   = W * 0.5, CY = H * 0.5;
+  const scW  = sc * W * 0.44, scH = sc * H * 0.44;
+
+  // Inline hot-path project (no object alloc)
+  function px(x,y,z){ // returns [sx,sy,depth]
+    const x1 = x*cosY - z*sinY;
+    const z1 = x*sinY + z*cosY;
+    const y1 = y*cosX - z1*sinX;
+    const z2 = y*sinX + z1*cosX;
+    const pz = z2 + FOV;
+    return [CX + x1/pz*scW, CY + y1/pz*scH, z2];
+  }
+
+  // Inline field eval — unrolled, no array alloc
+  // uses top 12 modes max
+  const mMax = Math.min(modes.length, 12);
+  function fld(x,y,z){
+    let s = 0;
+    for(let i=0;i<mMax;i++){
+      const m=modes[i];
+      s += m.amp * Math.cos(m.kx*x*3 + m.ky*y*3 + m.kz*z*3 - m.w*time*P.speed + m.phase);
+    }
+    return s * 0.18;
+  }
+
+  // ── Build all projected vertices once into flat Float32Arrays ─────────────
+  // For each grid line we store N projected [sx, sy, depth, phi] = 4 floats
+  // X-lines: GRID*GRID lines, each length N
+  // same for Y and Z  →  3 * GRID² * N * 4 floats total
+  const stride = N * 4;
+  const lineCount = GRID * GRID;
+  const bufX = new Float32Array(lineCount * stride);
+  const bufY = new Float32Array(lineCount * stride);
+  const bufZ = new Float32Array(lineCount * stride);
+
+  const step  = 2 * RANGE / (GRID - 1);
+  const tStep = step / SUBS;
+
+  // X-lines
+  for(let iy=0;iy<GRID;iy++){
+    for(let iz=0;iz<GRID;iz++){
+      const gy = -RANGE + iy*step;
+      const gz = -RANGE + iz*step;
+      const base = (iy*GRID + iz) * stride;
+      for(let s=0;s<N;s++){
+        const gx = -RANGE + s*tStep;
+        const phi = fld(gx,gy,gz);
+        // displace along x only (field warps perpendicular is expensive, skip gradient)
+        // Instead: displace in Y and Z by field — visually identical warping
+        const dp = Math.tanh(phi * 2.0) * DISP;
+        const wx = gx;
+        const wy = gy + dp;
+        const wz = gz + dp * 0.65;
+        const [sx,sy,dz] = px(wx,wy,wz);
+        const o = base + s*4;
+        bufX[o]=sx; bufX[o+1]=sy; bufX[o+2]=dz; bufX[o+3]=phi;
+      }
+    }
+  }
+
+  // Y-lines
+  for(let ix=0;ix<GRID;ix++){
+    for(let iz=0;iz<GRID;iz++){
+      const gx = -RANGE + ix*step;
+      const gz = -RANGE + iz*step;
+      const base = (ix*GRID + iz) * stride;
+      for(let s=0;s<N;s++){
+        const gy = -RANGE + s*tStep;
+        const phi = fld(gx,gy,gz);
+        const dp = Math.tanh(phi * 2.0) * DISP;
+        const wx = gx + dp;
+        const wy = gy;
+        const wz = gz + dp * 0.65;
+        const [sx,sy,dz] = px(wx,wy,wz);
+        const o = base + s*4;
+        bufY[o]=sx; bufY[o+1]=sy; bufY[o+2]=dz; bufY[o+3]=phi;
+      }
+    }
+  }
+
+  // Z-lines
+  for(let ix=0;ix<GRID;ix++){
+    for(let iy=0;iy<GRID;iy++){
+      const gx = -RANGE + ix*step;
+      const gy = -RANGE + iy*step;
+      const base = (ix*GRID + iy) * stride;
+      for(let s=0;s<N;s++){
+        const gz = -RANGE + s*tStep;
+        const phi = fld(gx,gy,gz);
+        const dp = Math.tanh(phi * 2.0) * DISP;
+        const wx = gx + dp * 0.75;
+        const wy = gy + dp * 0.75;
+        const wz = gz;
+        const [sx,sy,dz] = px(wx,wy,wz);
+        const o = base + s*4;
+        bufZ[o]=sx; bufZ[o+1]=sy; bufZ[o+2]=dz; bufZ[o+3]=phi;
+      }
+    }
+  }
+
+  // ── Draw: batch by color bucket (8 buckets) — drastically fewer state changes ──
+  // bucket = sign(phi) * floor(|phi|/0.15)  clamped 0-7
+  // Each bucket gets one beginPath, all segments appended, one stroke()
+  const BUCKETS = 8;
+  // colors[bucket] = [r,g,b,alpha,lineWidth_d]
+  function bucketStyle(phi){
+    const absP = Math.abs(phi);
+    const buck  = Math.min(BUCKETS-1, (absP / 0.18) | 0);
+    const t     = Math.min(1, absP / 0.7);
+    let r,g,b,a;
+    if(phi >= 0){
+      r = (40  + t*180)|0; g = (130+t*65)|0; b = (220-t*130)|0;
+      a = 0.07 + t*0.42;
+    } else {
+      r = (40  + t*180)|0; g = (55 -t*30)|0; b = (155-t*80) |0;
+      a = 0.07 + t*0.40;
+    }
+    const lw = 0.45 + absP * 1.4;
+    return [r,g,b,a,lw,buck];
+  }
+
+  // We'll draw 3 passes (X,Y,Z buffers). Per pass, collect segments per bucket.
+  // Each bucket = array of [ax,ay,bx,by] — we draw them as one path.
+  function drawBuffer(buf){
+    // buckets: array of BUCKETS arrays of segments
+    const bkts = Array.from({length:BUCKETS}, ()=>[]);
+    const bktStyle = new Array(BUCKETS);
+
+    for(let ln=0;ln<lineCount;ln++){
+      const base = ln * stride;
+      for(let s=0;s<N-1;s++){
+        const o  = base + s*4;
+        const o2 = o + 4;
+        const phi = (buf[o+3] + buf[o2+3]) * 0.5;
+        const [r,g,b,a,lw,buck] = bucketStyle(phi);
+        bktStyle[buck] = [r,g,b,a,lw];
+        bkts[buck].push(buf[o], buf[o+1], buf[o2], buf[o2+1]);
+      }
+    }
+
+    for(let b=0;b<BUCKETS;b++){
+      const segs = bkts[b];
+      if(!segs.length) continue;
+      const [r,g,bb,a,lw] = bktStyle[b];
+      ctx.strokeStyle = `rgba(${r},${g},${bb},${a.toFixed(2)})`;
+      ctx.lineWidth   = lw * d;
+      ctx.beginPath();
+      for(let i=0;i<segs.length;i+=4){
+        ctx.moveTo(segs[i], segs[i+1]);
+        ctx.lineTo(segs[i+2], segs[i+3]);
+      }
+      ctx.stroke();
+    }
+  }
+
+  drawBuffer(bufX);
+  drawBuffer(bufY);
+  drawBuffer(bufZ);
+
+  // ── Axis labels ────────────────────────────────────────────────────────────
+  const AO = 1.15;
+  const axes3 = [
+    {a:[-AO,-AO,-AO], b:[AO,-AO,-AO], lbl:'x', col:'rgba(79,195,247,0.55)'},
+    {a:[-AO,-AO,-AO], b:[-AO, AO,-AO], lbl:'y', col:'rgba(165,214,167,0.55)'},
+    {a:[-AO,-AO,-AO], b:[-AO,-AO, AO], lbl:'z', col:'rgba(200,130,255,0.55)'},
+  ];
+  ctx.setLineDash([3*d,4*d]);
+  for(const ax of axes3){
+    const [ax_,ay_] = px(...ax.a); const [bx_,by_] = px(...ax.b);
+    ctx.strokeStyle=ax.col; ctx.lineWidth=0.8*d;
+    ctx.beginPath(); ctx.moveTo(ax_,ay_); ctx.lineTo(bx_,by_); ctx.stroke();
+    ctx.fillStyle=ax.col; ctx.font=`italic ${10*d}px Crimson Pro`;
+    ctx.fillText(ax.lbl, bx_+4*d, by_+4*d);
+  }
+  ctx.setLineDash([]);
+
+  // ── HUD ────────────────────────────────────────────────────────────────────
+  ctx.fillStyle='rgba(255,213,79,0.55)';
+  ctx.font=`${8*d}px JetBrains Mono`;
+  ctx.fillText(`t = ${time.toFixed(2)}`, 12*d, H-12*d);
+  ctx.fillStyle='rgba(79,195,247,0.3)';
+  ctx.font=`${7*d}px JetBrains Mono`;
+  ctx.fillText('φ(x,y,z,t)  drag to rotate', W/2-50*d, H-4*d);
+}
+
+// 3D drag controls — smooth with inertia
+(function(){
+  const cw = document.getElementById('cw');
+  let smoothX = 0, smoothY = 0; // low-pass filtered velocity
+
+  cw.addEventListener('pointerdown', e=>{
+    if(view!==4) return;
+    G3.isDrag      = true;
+    G3.autoRotate  = false;
+    G3.lastMX      = e.clientX;
+    G3.lastMY      = e.clientY;
+    smoothX = 0; smoothY = 0;
+    G3.velX = 0;  G3.velY = 0;
+    e.preventDefault();
+  }, {passive:false});
+
+  window.addEventListener('pointermove', e=>{
+    if(!G3.isDrag || view!==4) return;
+    const dx = e.clientX - G3.lastMX;
+    const dy = e.clientY - G3.lastMY;
+
+    // Low-pass: blend raw delta into smoothed velocity
+    const SENS = 0.006;
+    smoothY = smoothY * 0.6 + dx * SENS * 0.4;
+    smoothX = smoothX * 0.6 + dy * SENS * 0.4;
+
+    G3.rotY += smoothY;
+    G3.rotX += smoothX;
+    G3.rotX  = Math.max(-1.4, Math.min(1.4, G3.rotX));
+
+    G3.velY  = smoothY;  // carry velocity for release
+    G3.velX  = smoothX;
+
+    G3.lastMX = e.clientX;
+    G3.lastMY = e.clientY;
+  });
+
+  window.addEventListener('pointerup', ()=>{
+    if(!G3.isDrag) return;
+    G3.isDrag = false;
+    // on release, velX/velY already set — inertia loop takes over
+  });
+
+  window.addEventListener('pointercancel', ()=>{ G3.isDrag = false; });
+})();
+
+// ── Equation content ──────────────────────────────────────────────────────────
+const EQ=[
+  `<div class="eqb"><div class="eqn">Zero-point energy / mode</div><div class="eqm">E<sub>0</sub> = ½ℏω</div><div class="eqv">= ½ × 1.055×10⁻³⁴ × ω  J</div></div>
+   <div class="eqb"><div class="eqn">Vacuum field variance</div><div class="eqm">⟨0|φ²|0⟩ = ∫ d³k/(2π)³ · ℏ/2ω<sub>k</sub></div></div>
+   <div class="eqb"><div class="eqn">RMS displacement</div><div class="eqm">⟨x²⟩<sup>½</sup> = √(ℏ / 2mω)</div></div>`,
+
+  `<div class="eqb"><div class="eqn">Wigner function</div><div class="eqm">W(x,p) = <span style="color:var(--gold);font-style:normal;font-family:monospace;font-size:10px">1/πℏ</span> e<sup>−x²/2σₓ²−p²/2σₚ²</sup></div></div>
+   <div class="eqb"><div class="eqn">Heisenberg uncertainty</div><div class="eqm">ΔxΔp ≥ ℏ/2</div><div class="eqv">σₓσₚ = ℏ/2 at minimum</div></div>
+   <div class="eqb"><div class="eqn">Phase-space widths</div><div class="eqm">σₓ=√(ℏ/2mω),  σₚ=√(mωℏ/2)</div></div>`,
+
+  `<div class="eqb"><div class="eqn">Power spectral density</div><div class="eqm">S(ω) = ℏω/2  per mode</div></div>
+   <div class="eqb"><div class="eqn">Dispersion relation</div><div class="eqm">ω<sub>k</sub> = √(k² + m²)</div></div>
+   <div class="eqb"><div class="eqn">Mode amplitude</div><div class="eqm">A<sub>k</sub> = √(ℏ / 2mω<sub>k</sub>)</div></div>`,
+
+  `<div class="eqb"><div class="eqn">3D field superposition</div><div class="eqm">φ(x,y,z,t) = Σ<sub>k</sub> A<sub>k</sub> cos(k·r − ω<sub>k</sub>t + φ<sub>k</sub>)</div></div>
+   <div class="eqb"><div class="eqn">Zero-point node amplitude</div><div class="eqm">A<sub>k</sub> = √(ℏ / 2mω<sub>k</sub>)</div></div>
+   <div class="eqb"><div class="eqn">Spacetime interval</div><div class="eqm">ds² = −c²dt² + dx² + dy² + dz²</div></div>`,
+
+  `<div class="eqb"><div class="eqn">Casimir potential / area</div><div class="eqm">U(d) = −π²ℏc / 720d³</div></div>
+   <div class="eqb"><div class="eqn">Casimir force / area</div><div class="eqm">F(d) = −π²ℏc / 240d⁴</div><div class="eqv">= −1.3×10⁻²⁷/d⁴  N/m²</div></div>
+   <div class="eqb"><div class="eqn">Mode exclusion energy</div><div class="eqm">ΔE = ℏcπ²/720·(1/d³−1/d₀³)</div></div>`,
+];
+const LABELS=['Scalar Field φ(x,y,t)','Wigner Phase Space','Mode Spectrum','Casimir Force F(d)','3D Spacetime Grid'];
+const EQTOP=['⟨0|φ²|0⟩ = ∫ d³k/(2π)³ · ℏ/2ω<sub>k</sub>',
+             'W(x,p) = (1/πℏ)·exp[−x²/2σₓ²−p²/2σₚ²]',
+             'S(ω) = ℏω/2  per mode',
+             'F(d) = −π²ℏc / 240d⁴',
+             'φ(x,y,z,t) = Σ A<sub>k</sub> cos(k·r − ω<sub>k</sub>t + φ<sub>k</sub>)'];
+
+const LEGENDS=[
+  /* Field */
+  [['#4fc3f7','φ > 0  positive'],['#ef9a9a','φ < 0  negative'],['#ffd54f','½ℏω  zero-point energy']],
+  /* Wigner */
+  [['#4fc3f7','high probability'],['#030508','low probability'],['#ffd54f','σₓσₚ = ℏ/2 ellipse']],
+  /* Modes */
+  [['#4fc3f7','low-ω modes'],['#c87cff','high-ω modes'],['#ffd54f','S(ω) = ℏω/2 envelope']],
+  /* Casimir */
+  [['#a5d6a7','F(d) attractive force'],['#4fc3f7','U(d) potential energy'],['#4fc3f7','moving plates']],
+  /* 3D spacetime */
+  [['#4fc3f7','grid node · φ≈0'],['#ffd54f','positive fluctuation'],['#ef9a9a','negative fluctuation']],
+];
+
+function renderLegend(v){
+  document.getElementById('legend').innerHTML=
+    LEGENDS[v].map(([c,t])=>`<div class="lgrow"><div class="lgdot" style="background:${c}"></div><div class="lgtxt">${t}</div></div>`).join('');
+}
+
+function sv(v,btn){
+  view=v;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('eqs').innerHTML=EQ[v];
+  document.getElementById('vlbl').textContent=LABELS[v];
+  document.getElementById('veq').innerHTML=EQTOP[v];
+  renderLegend(v);
+}
+// init view 0
+document.getElementById('eqs').innerHTML=EQ[0];
+renderLegend(0);
+
+// ── Deep-link: open tab from URL hash (#tab=N) ────────────────────────────
+(function(){
+  const m=location.hash.match(/tab=([0-4])/);
+  if(m){
+    const v=parseInt(m[1]);
+    const tabs=document.querySelectorAll('.tab');
+    if(tabs[v]) sv(v,tabs[v]);
+  }
+})();
+
+// ── Parameter controls ────────────────────────────────────────────────────────
+function up(name,el){
+  const v=parseFloat(el.value);
+  if(name==='nmodes'){
+    const N=Math.round(Math.pow(2,v));
+    P.nmodes=N;
+    document.getElementById('pv-nmodes').textContent=N;
+    genModes(Math.round(Math.sqrt(N)));
+  } else {
+    P[name]=v;
+    document.getElementById(`pv-${name}`).textContent=v.toFixed(1);
+    if(name==='omega') genModes(Math.round(Math.sqrt(P.nmodes)));
+  }
+}
+
+// ── Loop ──────────────────────────────────────────────────────────────────────
+new ResizeObserver(()=>resize()).observe(document.getElementById('cw'));
+let last=0;
+function loop(ts){
+  const dt=Math.min((ts-last)/1000,.05); last=ts; time+=dt;
+  if(view===0) drawField(time);
+  else if(view===1) drawWigner();
+  else if(view===2) drawModes(time);
+  else if(view===3) drawCasimir(time);
+  else if(view===4) drawSpacetimeGrid(time);
+  updateReadouts(time);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
